@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qinglong Cards — virtual cards for Solana communities</title>
+<style>body{font-family:system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 16px;line-height:1.5}label{display:block;margin:14px 0 4px;font-weight:600}input{width:100%;padding:10px;box-sizing:border-box}button{margin-top:16px;padding:12px 20px;cursor:pointer}.box{border:1px solid #ddd;border-radius:8px;padding:16px;margin-top:20px;white-space:pre-wrap;word-break:break-all}</style></head><body>
+<h1>Qinglong Cards</h1>
+<p>White-label virtual cards for Solana communities, powered by the Vibed Cards API. Issue a card for a community member, top it up in USDC, and track purchases via webhooks. <span id="mode"></span></p>
+<div class="box" id="pricing">Loading live Vibed pricing…</div>
+<label>Cardholder name</label><input id="name" value="Qing Long">
+<label>Email</label><input id="email" placeholder="member@example.com">
+<label>Community user ID (client_ref)</label><input id="ref" value="member-001">
+<button id="issue">Issue online card</button>
+<label>Top-up amount (USD, min 5)</label><input id="amt" type="number" value="10">
+<button id="topup">Top up card</button>
+<div class="box" id="out" hidden></div>
+<script>
+const $=id=>document.getElementById(id); let cardId=null;
+fetch("/api/mode").then(r=>r.json()).then(m=>$("mode").textContent=m.sandbox?"(sandbox mode — no real money)":"(live)");
+fetch("/api/pricing").then(r=>r.json()).then(p=>$("pricing").textContent=
+ `Live pricing: online card $${p.online_card.card_issue_usd} to issue, top-up fee ${p.online_card.topup_fee_percent}% + $${p.online_card.topup_fixed_fee_usd}, min $${p.online_card.topup_min_usd}. Standard card $${p.card_issue_usd}, top-up ${p.topup_fee_percent}%.`);
+$("issue").onclick=async()=>{const r=await fetch("/api/cards",{method:"POST",headers:{"Content-Type":"application/json"},
+ body:JSON.stringify({name:$("name").value,email:$("email").value,clientRef:$("ref").value})});
+ const d=await r.json(); cardId=d.id; $("out").hidden=false; $("out").textContent=JSON.stringify(d,null,2);};
+$("topup").onclick=async()=>{if(!cardId)return alert("Issue a card first");
+ const r=await fetch(`/api/cards/${cardId}/topup`,{method:"POST",headers:{"Content-Type":"application/json"},
+ body:JSON.stringify({amount:Number($("amt").value)})});
+ $("out").hidden=false; $("out").textContent=JSON.stringify(await r.json(),null,2);};
+</script></body></html>
