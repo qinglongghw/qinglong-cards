@@ -1,0 +1,62 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qinglong Cards — virtual cards for Solana communities</title>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,sans-serif;margin:0;background:linear-gradient(160deg,#0b1026,#123 55%,#0a2e2a);color:#eef2ff;min-height:100vh}
+main{max-width:880px;margin:auto;padding:36px 20px 60px}h1{font-size:40px;margin:.1em 0}.sub{color:#b9c6e8;line-height:1.6;max-width:640px}
+.badge{display:inline-block;background:#14f195;color:#04241a;font-weight:700;border-radius:999px;padding:3px 12px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:22px}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:18px}
+label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}input{width:100%;padding:11px;border-radius:9px;border:1px solid #445;background:#0d1430;color:#fff}
+button{margin-top:16px;padding:12px 20px;border:0;border-radius:10px;background:#14f195;color:#04241a;font-weight:700;cursor:pointer;width:100%}
+button.ghost{background:#26325c;color:#eef2ff}.vcard{background:linear-gradient(120deg,#9945ff,#14f195);border-radius:16px;padding:20px;color:#08131f;min-height:170px}
+.vcard .num{font-size:22px;letter-spacing:2px;margin:26px 0 8px;font-variant-numeric:tabular-nums}.vcard small{opacity:.75}
+pre{white-space:pre-wrap;word-break:break-all;font-size:13px;color:#cfe3ff}ul{padding-left:18px;line-height:1.7;color:#dbe6ff}
+a{color:#14f195}.note{font-size:13px;color:#93a5cf;line-height:1.6}
+</style></head><body><main>
+<span class="badge">Vibed Solana Hackathon · Cards track</span>
+<h1>Qinglong Cards</h1>
+<p class="sub">White-label virtual cards for Solana communities, built on the <b>Vibed Cards API</b>. A community operator issues online-shopping cards for members, tops them up in USDC, sets their own 0–3% top-up fee, and tracks purchases &amp; verification codes through signed webhooks — all under their own brand.</p>
+<div class="grid">
+<section class="card"><h2>1 · Issue a card</h2>
+<label>Cardholder name</label><input id="name" value="Qing Long">
+<label>Email</label><input id="email" placeholder="member@example.com" value="member@example.com">
+<label>Community user ID (client_ref)</label><input id="ref" value="member-001">
+<button id="issue">Issue online card</button>
+<label>Top-up amount (USD, min 5)</label><input id="amt" type="number" value="25" min="5">
+<button id="topup" class="ghost">Top up with USDC</button>
+<p class="note" id="pricing">Loading Vibed pricing…</p></section>
+<section><div class="vcard"><b>QINGLONG&nbsp;CARDS</b> <small>online · virtual</small>
+<div class="num" id="cnum">•••• •••• •••• ••••</div>
+<div><small>Cardholder</small><br><b id="cname">—</b></div>
+<div style="margin-top:10px"><small>Balance</small><br><b id="cbal">$0.00</b> <small id="cstatus"></small></div></div>
+<div class="card" style="margin-top:16px"><h2>Webhook events</h2><ul id="events"><li>Waiting for card.issued…</li></ul></div></section>
+</div>
+<section class="card" style="margin-top:16px"><h2>How it works</h2>
+<ul><li><code>POST /cards</code> — issue an <code>online</code> card (no phone number needed)</li>
+<li><code>POST /cards/{id}/topup</code> — load USD from the API balance, funded by USDC</li>
+<li><code>GET /pricing</code> — live prices shown above</li>
+<li>Webhooks <code>card.issued</code> / <code>card.transaction</code> / <code>card.otp</code> / <code>topup.completed</code>, verified server-side with the <code>X-Vibed-Signature</code> HMAC-SHA256 header; every POST carries an <code>Idempotency-Key</code>; the API key never reaches the browser.</li></ul>
+<p class="note"><b>Sandbox demo:</b> this page runs the full issue → top-up → webhook flow with mock cards and zero real money. The production server (<code>src/server.js</code> in the repo) calls the real Vibed Cards API when <code>VIBED_API_KEY</code> is set. No token is issued and no real card is charged here.</p>
+<p><a href="https://github.com/qinglongghw/qinglong-cards">Source code on GitHub</a> · <a href="https://vibed.cards/developers/docs">Vibed Cards API docs</a></p>
+<pre id="out"></pre></section>
+</main><script>
+const $=id=>document.getElementById(id);let card=null;
+const log=t=>{const li=document.createElement('li');li.textContent=new Date().toLocaleTimeString()+'  '+t;
+ if($('events').firstChild?.textContent.includes('Waiting'))$('events').innerHTML='';$('events').prepend(li);};
+fetch('https://vibed.cards/api/v1/pricing').then(r=>r.json()).then(p=>{
+ const o=p.online_card||{};$('pricing').textContent=`Live Vibed pricing: online card $${o.card_issue_usd} to issue, top-up fee ${o.topup_fee_percent}% + $${o.topup_fixed_fee_usd}, min $${o.topup_min_usd}.`;
+}).catch(()=>{$('pricing').textContent='Vibed pricing (last checked): online card $10.05 to issue, top-up min $5.';});
+$('issue').onclick=()=>{const name=$('name').value.trim()||'Member';
+ card={id:'sandbox_'+Math.random().toString(36).slice(2,10),name,email:$('email').value,client_ref:$('ref').value,
+ type:'online',status:'active',last4:String(1000+Math.floor(Math.random()*9000)),balance_usd:0,sandbox:true};
+ $('cnum').textContent='•••• •••• •••• '+card.last4;$('cname').textContent=name.toUpperCase();
+ $('cbal').textContent='$0.00';$('cstatus').textContent='· active · sandbox';
+ $('out').textContent=JSON.stringify(card,null,2);log('card.issued  '+card.id+'  (client_ref '+card.client_ref+')');};
+$('topup').onclick=()=>{if(!card)return alert('Issue a card first');const amt=Number($('amt').value);
+ if(!(amt>=5))return alert('Online card top-up minimum is 5 USD');
+ card.balance_usd=+(card.balance_usd+amt).toFixed(2);$('cbal').textContent='$'+card.balance_usd.toFixed(2);
+ $('out').textContent=JSON.stringify({status:'completed',sandbox:true,card_id:card.id,amount_usd:amt,balance_usd:card.balance_usd},null,2);
+ log('topup.completed  +$'+amt.toFixed(2)+'  → balance $'+card.balance_usd.toFixed(2));
+ setTimeout(()=>log('card.transaction  $4.99  demo purchase (sandbox)'),900);
+ setTimeout(()=>log('card.otp  verification code received via webhook (sandbox)'),1800);};
+</script></body></html>

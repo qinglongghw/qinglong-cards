@@ -2,6 +2,8 @@
 
 **Vibed Solana Hackathon entry** (Cards track, White-label Cards API; build/submit/vote by 2027-01-07).
 
+**Live demo:** https://qinglongghw.github.io/qinglong-cards/ (sandbox flow, zero real money)
+
 ## What it is
 A white-label virtual-card product for Solana communities: a community operator issues
 online-shopping cards for members, tops them up in USDC, and tracks purchases and
